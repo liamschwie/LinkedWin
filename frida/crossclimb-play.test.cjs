@@ -27,15 +27,39 @@ console.log('Crossclimb: shuffled order, contiguous unique indices, word length,
   else{rows.splice(rows.indexOf(picked),1);rows.splice(pending,0,picked);tokens.get(picked).delete('is-activated');picked=null;if(rows.slice(1,-1).map(r=>r.rung.word).join(',')==='LAME,LAMP,LIMP,LIME'){rows[0].unlock();rows.at(-1).unlock();}}
  }else if(ev.key==='ArrowUp'&&picked)pending--;else if(ev.key==='Escape'&&picked){tokens.get(picked).delete('is-activated');picked=null;}}};
  const document={activeElement:null,querySelectorAll:s=>s==='.crossclimb__container'?[root]:[],getElementById:()=>null};
+ // Mobile click targets can be ignored; the game's input-focus handler selects the row.
+ for(const row of rows){row.click=()=>{};for(const input of row.inputs){input.click=()=>{};const dispatch=input.dispatchEvent;input.dispatchEvent=event=>{if(event.type==='focus'){for(const r of rows)tokens.get(r).delete('crossclimb__guess--active');tokens.get(row).add('crossclimb__guess--active');active=row;}else dispatch.call(input,event);};}}
  const source={puzzle:p,node:{textContent:sourceText,isConnected:true},text:sourceText};
  runtime.document=document;runtime.location={pathname:'/games/view/crossclimb',href:'https://www.linkedin.com/games/view/crossclimb'};runtime.setTimeout=fn=>fn();
  runtime.HTMLInputElement=function(){};Object.defineProperty(runtime.HTMLInputElement.prototype,'value',{set(v){this.value=v;}});
- runtime.InputEvent=function(type,props){this.type=type;Object.assign(this,props);};runtime.KeyboardEvent=runtime.InputEvent;
+ runtime.InputEvent=function(type,props){this.type=type;Object.assign(this,props);};runtime.KeyboardEvent=runtime.InputEvent;runtime.FocusEvent=runtime.InputEvent;
  const read=()=>runtime.readCrossclimbContext(source),control={cancelled:false,events:[]};
  let finishes=0,noted=0;control.noteInput=()=>noted++;control.beforeFinish=async check=>{finishes++;check();};
  await runtime.replayCrossclimb(read,runtime.validateCrossclimbPuzzle,runtime.fillCrossclimbRow,runtime.reorderCrossclimbRow,control);assert(finishes>0&&noted>0,'finishing action passes through the shared completion gate');delete control.beforeFinish;delete control.noteInput;
  assert.deepEqual(rows.map(r=>r.inputs.map(i=>i.value).join('')),['SAME','LAME','LAMP','LIMP','LIME','TIME']);assert.equal(writes.length,24);
  writes.length=0;await runtime.replayCrossclimb(read,runtime.validateCrossclimbPuzzle,runtime.fillCrossclimbRow,runtime.reorderCrossclimbRow,control);assert.equal(writes.length,0);
+ const mobileEvents=[];let mobilePicked=null,mobileGesture=false;
+ for(const row of rows){
+  row.handle.getBoundingClientRect=()=>({left:10,top:rows.indexOf(row)*50,width:30,height:40});
+  const dispatch=row.handle.dispatchEvent,attribute=row.handle.getAttribute;
+  row.handle.dispatchEvent=event=>{
+   if(!event.type.startsWith('touch'))return dispatch(event);
+   mobileEvents.push(event.type);
+   if(event.type==='touchstart'){mobileGesture=true;return;}if(!mobileGesture)return;
+   if(!mobilePicked){mobilePicked=row;return;}
+   if(mobilePicked!==row){const from=rows.indexOf(mobilePicked),to=rows.indexOf(row);rows.splice(to,0,rows.splice(from,1)[0]);}
+   mobilePicked=null;
+  };
+  row.handle.click=()=>{mobileEvents.push('click');if(mobileGesture){row.handle.dispatchEvent({type:'touchend'});mobileEvents.pop();mobileGesture=false;}};
+  row.handle.getAttribute=k=>k==='aria-label'?(mobilePicked?'Drop row':'Pick row'):attribute(k);
+  row.restoreHandle=()=>{row.handle.dispatchEvent=dispatch;row.handle.getAttribute=attribute;};
+ }
+ runtime.window={ontouchstart:null,scrollX:0,scrollY:0};runtime.Event=runtime.InputEvent;
+ [rows[1],rows[2]]=[rows[2],rows[1]];
+ await runtime.reorderCrossclimbRow(read,2,1,control);
+ assert.deepEqual(mobileEvents,['touchstart','click','touchend','touchstart','click','touchend'],'mobile pick/drop uses normal touch handlers');
+ assert.equal(mobilePicked,null);assert.equal(rows[1].rung.word,'LAME');
+ for(const row of rows)row.restoreHandle();delete runtime.window;
  rows.at(-1).inputs[0].value='';finishes=0;control.beforeFinish=async check=>{finishes++;assert.equal(check().rows.at(-1).value,'_IME');};
  await runtime.replayCrossclimb(read,runtime.validateCrossclimbPuzzle,runtime.fillCrossclimbRow,runtime.reorderCrossclimbRow,control);assert.equal(finishes,1,'partially filled final word still waits before its last missing letter');delete control.beforeFinish;writes.length=0;
  await assert.rejects(runtime.replayCrossclimb(read,runtime.validateCrossclimbPuzzle,runtime.fillCrossclimbRow,runtime.reorderCrossclimbRow,{cancelled:true,events:[]}),/cancel/i);
@@ -44,7 +68,7 @@ console.log('Crossclimb: shuffled order, contiguous unique indices, word length,
  const dispatch=group.dispatchEvent;group.dispatchEvent=ev=>{dispatch(ev);if(ev.key==='Enter'&&picked)control.cancelled=true;};
  await assert.rejects(runtime.reorderCrossclimbRow(read,2,1,control),/cancel/i);assert.equal(picked,null,'cancel releases keyboard reorder');control.cancelled=false;group.dispatchEvent=dispatch;
  group.dispatchEvent=()=>{};await assert.rejects(runtime.reorderCrossclimbRow(read,2,1,control),/activation/i);group.dispatchEvent=dispatch;
- const target=rows.find(r=>r.rung.word==='LAME'),label=target.getAttribute;const inputDispatch=target.inputs[0].dispatchEvent;target.inputs[0].dispatchEvent=()=>{};target.inputs[0].value='';target.getAttribute=k=>k==='aria-label'?'Row 2, 0 characters guessed':label(k);
+ const target=rows.find(r=>r.rung.word==='LAME'),label=target.getAttribute;const inputDispatch=target.inputs[0].dispatchEvent;target.inputs[0].dispatchEvent=event=>{if(event.type!=='input')inputDispatch.call(target.inputs[0],event);};target.inputs[0].value='';target.getAttribute=k=>k==='aria-label'?'Row 2, 0 characters guessed':label(k);
  await assert.rejects(runtime.fillCrossclimbRow(read,read().rows.find(r=>r.element===target),target.rung,control),/did not confirm/i);target.getAttribute=label;target.inputs[0].dispatchEvent=inputDispatch;
  source.node.textContent='different puzzle';assert.throws(read,/changed/i);
  rows.sort((a,b)=>a.rung.solutionRungIndex-b.rung.solutionRungIndex);

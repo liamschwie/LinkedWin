@@ -106,7 +106,7 @@ __attribute__((constructor)) static void StartPlayers(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         logQueue = dispatch_queue_create("com.liam.linkedwin.log", DISPATCH_QUEUE_SERIAL);
         logPath = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"LinkedWin.log"];
-        LogDiagnostic([NSString stringWithFormat:@"LinkedWin 0.2.0-beta3; app %@; iOS %@; completion floor 3250 ms", [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"], UIDevice.currentDevice.systemVersion]);
+        LogDiagnostic([NSString stringWithFormat:@"LinkedWin 0.2.0-beta4; app %@; iOS %@; completion floor 3250 ms", [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"], UIDevice.currentDevice.systemVersion]);
         busyViews = [NSHashTable weakObjectsHashTable];
         players = [[NSString alloc] initWithBytes:kPlayers length:sizeof(kPlayers)-1 encoding:NSUTF8StringEncoding];
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { StopPlayer(NO); }];

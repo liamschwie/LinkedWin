@@ -15,9 +15,10 @@ function validatePatchesPuzzle(p){
   if(height*width!==cells.length)throw Error('Region is not a complete rectangle');
   const contained=cells.filter(i=>clueMap.has(i));if(contained.length!==1)throw Error('Each region must contain exactly one clue');
   const clue=clueMap.get(contained[0]);
-  if(!Number.isInteger(clue.numberConstraint)||clue.numberConstraint<1||clue.numberConstraint!==cells.length)throw Error('Region violates number constraint');
-  const shapes={PatchesShapeConstraint_HORIZONTAL_RECT:width>height,PatchesShapeConstraint_VERTICAL_RECT:height>width,PatchesShapeConstraint_SQUARE:height===width};
+  if(!Number.isInteger(clue.numberConstraint)||clue.numberConstraint<0||clue.numberConstraint>0&&clue.numberConstraint!==cells.length)throw Error('Region violates number constraint');
+  const shapes={PatchesShapeConstraint_UNKNOWN:true,PatchesShapeConstraint_HORIZONTAL_RECT:width>height,PatchesShapeConstraint_VERTICAL_RECT:height>width,PatchesShapeConstraint_SQUARE:height===width};
   if(!Object.hasOwn(shapes,clue.shapeConstraint)||!shapes[clue.shapeConstraint])throw Error('Unsupported or violated shape constraint');
+  if(clue.numberConstraint===0&&clue.shapeConstraint==='PatchesShapeConstraint_UNKNOWN')throw Error('Clue has no number or shape constraint');
   for(const i of cells)covered.add(i);
   result.push({startIdx:top*cols+left,endIdx:bottom*cols+right,cellIdxes:cells.slice()});
  }

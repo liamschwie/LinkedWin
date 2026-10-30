@@ -26,7 +26,7 @@ Packages are written to `packages/`. The default is rootless (`iphoneos-arm64`),
 
 For a native RootHide package, use [RootHide Theos](https://github.com/roothide/theos) with `make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide`; install that package directly without Patcher.
 
-**Beta:** Mini Sudoku and Wend need phone testing with the new timing guard. Patches making no moves is still under investigation. Unfinished Queens, partial Zip and Crossclimb's earlier post-win termination remain unverified.
+**Beta4:** Crossclimb selects rows through input-focus events and uses mobile pick/drop controls for reordering. Patches accepts number-only and shape-only clues. Both adapters completed a daily puzzle in phone testing. Mini Sudoku and Wend still need phone testing with the timing guard; unfinished Queens and partial Zip remain unverified.
 
 For troubleshooting, `frida -U -N com.linkedin.LinkedIn -l frida/read-log.js` prints the tweak's local diagnostic log. It includes save status/errors and elapsed time, with account IDs and credentials redacted.
 

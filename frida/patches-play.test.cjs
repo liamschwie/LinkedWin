@@ -11,6 +11,10 @@ b=edit();b.clueCells[1].shapeConstraint='PatchesShapeConstraint_HORIZONTAL_RECT'
 b=edit();b.solution.pop();assert.throws(()=>runtime.validatePatchesPuzzle(b),/cover/i);
 b=edit();b.clueCells[1].cellIdx=1;assert.throws(()=>runtime.validatePatchesPuzzle(b),/clue/i);
 b=edit();b.solution[0].cellIdxes=[0,1,2,3,7];assert.throws(()=>runtime.validatePatchesPuzzle(b),/rectangle/i);
+b=edit();b.clueCells[0].numberConstraint=0;assert.equal(runtime.validatePatchesPuzzle(b).length,3,'shape-only clue has no area constraint');
+b=edit();b.clueCells[1].shapeConstraint='PatchesShapeConstraint_UNKNOWN';assert.equal(runtime.validatePatchesPuzzle(b).length,3,'number-only clue has no shape constraint');
+b.clueCells[1].numberConstraint=0;assert.throws(()=>runtime.validatePatchesPuzzle(b),/constraint/i,'a clue must constrain either shape or area');
+for(const n of [-1,1.5,'4']){b=edit();b.clueCells[0].numberConstraint=n;assert.throws(()=>runtime.validatePatchesPuzzle(b),/number/i);}
 console.log('Patches: full coverage, rectangles, clue counts, number and shape constraints passed.');
 (async()=>{
  assert.equal(typeof runtime.replayPatches,'function','Patches playback exists');

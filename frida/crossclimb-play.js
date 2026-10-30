@@ -53,9 +53,14 @@ async function fillCrossclimbRow(read,row,expected,control){
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),normalize=s=>String(s||'').replace(/\s+/g,' ').trim();
  function check(){if(control.cancelled)throw Error('Playback cancelled');return read();}
  let c=check();if(!row.inputs.length)throw Error('Crossclimb row is locked');
- row.inputs[0].focus();row.inputs[0].click();await wait(40);c=check();
- row=c.rows.find(r=>r.element===row.element);
- if(!row||!row.element.classList.contains('crossclimb__guess--active'))throw Error('Crossclimb row selection not confirmed');
+ const rowId=row.element.getAttribute('data-guess-id');
+ row.inputs[0].focus();row.inputs[0].click();
+ row.inputs[0].dispatchEvent(new FocusEvent('focus'));
+ for(let attempt=0;attempt<30;attempt++){
+  await wait(20);c=check();row=c.rows.find(r=>r.element.getAttribute('data-guess-id')===rowId);
+  if(!row||row.element.classList.contains('crossclimb__guess--active'))break;
+ }
+ if(!row||!row.element.classList.contains('crossclimb__guess--active'))throw Error('Crossclimb row selection not confirmed for '+rowId+'; active '+c.rows.find(r=>r.element.classList.contains('crossclimb__guess--active'))?.element.getAttribute('data-guess-id'));
  const ids=(row.inputs[0].getAttribute('aria-describedby')||'').split(/\s+/);
  const clueNode=ids.filter(id=>id.startsWith('crossclimb-clue-section-')).map(id=>document.getElementById(id)).find(Boolean);
  const clueText=normalize(clueNode?.innerText||c.root.innerText);
@@ -99,6 +104,30 @@ async function reorderCrossclimbRow(read,from,to,control){
  if(!handle||handle.getAttribute('aria-disabled')==='true')throw Error('Crossclimb reorder handle unavailable');
  const key=(target,name,code)=>target.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:name,code:name,keyCode:code,which:code}));
  let confirmed=false;
+ if(typeof window!=='undefined'&&'ontouchstart' in window){
+  const tap=target=>{
+   const r=target.getBoundingClientRect();if(!r.width||!r.height)throw Error('Crossclimb reorder target is hidden');
+   const x=r.left+r.width/2,y=r.top+r.height/2;
+   const touch={identifier:1,target,clientX:x,clientY:y,pageX:x+(window.scrollX||0),pageY:y+(window.scrollY||0),screenX:x,screenY:y};
+   for(const type of ['touchstart','touchend']){
+    const event=new Event(type,{bubbles:true,cancelable:true});
+    Object.defineProperties(event,{touches:{value:type==='touchstart'?[touch]:[]},targetTouches:{value:type==='touchstart'?[touch]:[]},changedTouches:{value:[touch]}});
+    target.dispatchEvent(event);
+    // The click action clears the pick flag before the delayed long-press timer fires.
+    if(type==='touchstart')target.click();
+   }
+  };
+  const label=handle.getAttribute('aria-label');let picked=false;
+  try{
+   tap(handle);picked=true;await wait(40);c=check();
+   if(!label||handle.getAttribute('aria-label')===label)throw Error('Crossclimb mobile row pick not confirmed');
+   const destination=c.rows[to].element.querySelector('.crossclimb__guess-dragger__left[data-sortable-handle]');
+   if(!destination||destination.getAttribute('aria-disabled')==='true')throw Error('Crossclimb drop target unavailable');
+   tap(destination);picked=false;
+   // The mobile handler clears its picked-row state after a 150 ms drop animation.
+   await wait(200);check();confirmed=true;
+  }finally{if(picked)tap(handle);}
+ }else{
  try{
   handle.focus();key(handle,'Enter',13);await wait(40);c=check();
   if(!row.element.classList.contains('is-activated'))throw Error('Crossclimb keyboard reorder activation not confirmed');
@@ -109,6 +138,7 @@ async function reorderCrossclimbRow(read,from,to,control){
   }
   c=check();key(document.activeElement,'Enter',13);confirmed=true;
  }finally{if(!confirmed){const target=document.activeElement;if(target)key(target,'Escape',27);}}
+ }
  expected.splice(to,0,expected.splice(from,1)[0]);let verified=false;
  for(let attempt=0;attempt<30;attempt++){await wait(20);c=check();if(JSON.stringify(c.rows.slice(1,-1).map(r=>r.value))===JSON.stringify(expected.slice(1,-1))){verified=true;break;}}
  if(!verified)throw Error('Crossclimb reorder did not commit expected row order');
@@ -135,7 +165,7 @@ async function replayCrossclimb(read,validate,fill,reorder,control){
  }
  for(const index of [0,ordered.length-1]){
   let unlocked=false;
-  for(let attempt=0;attempt<30;attempt++){c=check();if(c.rows[index].inputs.length===ordered[index].word.length){unlocked=true;break;}await wait(20);}
+  for(let attempt=0;attempt<150;attempt++){c=check();if(c.rows[index].inputs.length===ordered[index].word.length){unlocked=true;break;}await wait(20);}
   if(!unlocked)throw Error('Crossclimb boundary rows did not unlock after sorting');
   if(c.rows[index].value!==ordered[index].word)await fill(check,c.rows[index],ordered[index],control);
  }
@@ -208,7 +238,7 @@ function installCrossclimbPlayer(capture,readBoard,validate,fill,reorder,replay,
    play(){
     if(this.running||!this.inspect())return;
     this.started=true;this.cancelled=false;this.running=true;if(!restore)restore=observe(this);
-    this.events.push('Playing Crossclimb through normal letter input and keyboard row reordering. Timer unchanged.');
+    this.events.push('Playing Crossclimb through normal letter input and row reordering. Timer unchanged.');
     replay(read,validate,fill,reorder,this).catch(e=>this.events.push('CROSSCLIMB STOPPED: '+e.message)).finally(()=>{this.running=false;});
    },
    tick(){if(this.auto&&!this.started&&this.inspect())this.play();},
