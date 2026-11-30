@@ -1,11 +1,13 @@
-Package: com.liam.linkedwin
+Package: com.liamschwie.linkedwin
 Name: LinkedWin
-Version: 0.2.0-beta4
-Architecture: iphoneos-arm64
-Description: Lightweight automatic players for eight LinkedIn games. Beta.
-Maintainer: Liam
-Author: Liam
+Version: 0.2.0-beta5
+Architecture: iphoneos-arm
+Description: Automatically plays LinkedIn's daily games. Beta.
+Maintainer: liamschwie
+Author: liamschwie
 Section: Tweaks
-Depends: firmware (>= 17.0)
-Conflicts: com.liam.linkedingames
-Replaces: com.liam.linkedingames
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>= 17.0)
+Conflicts: com.liam.linkedwin, com.liam.linkedingames
+Replaces: com.liam.linkedwin, com.liam.linkedingames
+Icon: https://raw.githubusercontent.com/liamschwie/LinkedWin/main/icon.png
+Homepage: https://github.com/liamschwie/LinkedWin

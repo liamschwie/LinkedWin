@@ -1,7 +1,12 @@
+# Theos
 .theos/
 packages/
-generated/
+
+# macOS
 .DS_Store
+
+# Project
+generated/
+analysis/
 *.log
 *.ipa
-analysis/
